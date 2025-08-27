@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>UTM Генератор</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        label, select, input { display: block; margin: 10px 0; }
+        textarea { width: 100%; height: 50px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <h1>UTM Генератор</h1>
+
+    <h2>utm_campaign</h2>
+    <label>Тип аудиторії:
+        <select id="audience">
+            <option value="">–</option>
+            <option value="retarget_site">Ретаргет (сайт)</option>
+            <option value="lal_client">Лук-а-Лайк (клієнти)</option>
+        </select>
+    </label>
+
+    <label>Індивідуальне значення:
+        <input type="text" id="customCampaignPart" placeholder="Наприклад: promo2025">
+    </label>
+
+    <label>Гео:
+        <select id="geo">
+            <!-- Місце для динамічного заповнення -->
+        </select>
+    </label>
+
+    <label>Куди ллється трафік:
+        <select id="traffic">
+            <option value="lead_form">Лід-форма</option>
+            <option value="quiz">Квіз</option>
+            <option value="mes">Мессенджер</option>
+            <option value="chat_bot">Чат-бот</option>
+            <option value="site">Сайт</option>
+            <option value="quizsite">Квіз на сайті</option>
+        </select>
+    </label>
+
+    <textarea id="utm_campaign" readonly></textarea>
+
+    <h2>utm_content</h2>
+
+    <label>Послуга:
+        <select id="service">
+            <!-- Місце для динамічного заповнення -->
+        </select>
+    </label>
+
+    <label>Автор/джерело відео:
+        <select id="author">
+            <option value="nezlob">Незлобин</option>
+            <option value="dream_and_travel">Dream and travel</option>
+            <option value="Turisty">Туристы</option>
+            <option value="stolica_mira">Столица Мира</option>
+            <option value="titova">Юлия Титова</option>
+            <option value="ella">Элла Аверина</option>
+            <option value="mihalev">Павел Михалев</option>
+            <option value="vilde">Вильде</option>
+            <option value="astakhov">Астахов</option>
+            <option value="ai">AI (введіть імʼя)</option>
+        </select>
+    </label>
+
+    <label id="aiNameLabel" style="display:none;">
+        Імʼя AI-блогера:
+        <input type="text" id="aiName" placeholder="Імʼя блогера">
+    </label>
+
+    <label>Опис оголошення:
+        <input type="text" id="customDesc" placeholder="Наприклад: скидка до кінця місяця">
+    </label>
+
+    <label>Назва відео:
+        <input type="text" id="videoTitle" placeholder="Наприклад: Легалізація в Європі">
+    </label>
+
+    <textarea id="utm_content" readonly></textarea>
+
+    <script>
+        const geoOptions = `Украина:ua
+Россия:ru
+Беларусь:rb
+Европа:europa
+Весь мир:ww
+Азия:asia
+Турция:tr
+Евросоюз:eu
+СНГ:sng
+Курорты:Resorts
+Австралия:AU
+Австрия:AT
+Азербайджан:AZ
+Албания:AL
+Алжир:DZ
+Ангилья о. (GB):AI
+Ангола:AO
+Андорра:AD
+Антарктика:AQ
+Антигуа и Барбуда:AG
+Антильские о-ва (NL):AN
+Аргентина:AR
+...`.trim().split('\n');
+
+        const serviceOptions = `Румыния:gr_rom
+Болгария:gr_bulg
+Карта Поляка:karta_polyaka
+Гражданство Польши:gr_pol
+Гражданство ЕС:gr_es
+ВНЖ Австрии:vnz_austria
+ВНЖ Венгрии:hung
+ВНЖ Германии:vnz_germany
+...`.trim().split('\n');
+
+        function populateOptions(selectId, options) {
+            const select = document.getElementById(selectId);
+            options.forEach(opt => {
+                const [label, value] = opt.split(':');
+                const option = document.createElement('option');
+                option.value = value;
+                option.textContent = label;
+                select.appendChild(option);
+            });
+        }
+
+        function transliterate(text) {
+            return text
+                .toLowerCase()
+                .replace(/[^a-zа-яіїєґ0-9]+/gi, '_')
+                .replace(/[а-яіїєґ]/gi, c => ({
+                    'а':'a','б':'b','в':'v','г':'h','ґ':'g','д':'d','е':'e','є':'ie',
+                    'ж':'zh','з':'z','и':'y','і':'i','ї':'i','й':'i','к':'k','л':'l',
+                    'м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u',
+                    'ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ь':'',
+                    'ю':'iu','я':'ia'
+                }[c]) || c)
+                .replace(/^_+|_+$/g, '');
+        }
+
+        function updateUTM() {
+            const a = document.getElementById('audience').value;
+            const c = transliterate(document.getElementById('customCampaignPart').value);
+            const g = document.getElementById('geo').value;
+            const t = document.getElementById('traffic').value;
+
+            const parts = [a, c, g, t].filter(p => p);
+            document.getElementById('utm_campaign').value = parts.join('_');
+        }
+
+        function updateContent() {
+            const s = document.getElementById('service').value;
+            const a = document.getElementById('author').value;
+            const ai = a === 'ai' ? transliterate(document.getElementById('aiName').value) : '';
+            const d = transliterate(document.getElementById('customDesc').value);
+            const v = transliterate(document.getElementById('videoTitle').value);
+
+            const parts = [s, a === 'ai' ? ai : a, d, v].filter(p => p);
+            document.getElementById('utm_content').value = parts.join('_');
+        }
+
+        document.getElementById('audience').addEventListener('change', updateUTM);
+        document.getElementById('customCampaignPart').addEventListener('input', updateUTM);
+        document.getElementById('geo').addEventListener('change', updateUTM);
+        document.getElementById('traffic').addEventListener('change', updateUTM);
+
+        document.getElementById('service').addEventListener('change', updateContent);
+        document.getElementById('author').addEventListener('change', (e) => {
+            document.getElementById('aiNameLabel').style.display = e.target.value === 'ai' ? 'block' : 'none';
+            updateContent();
+        });
+        document.getElementById('aiName').addEventListener('input', updateContent);
+        document.getElementById('customDesc').addEventListener('input', updateContent);
+        document.getElementById('videoTitle').addEventListener('input', updateContent);
+
+        populateOptions('geo', geoOptions);
+        populateOptions('service', serviceOptions);
+    </script>
+</body>
+</html>
